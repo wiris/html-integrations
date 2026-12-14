@@ -1,6 +1,7 @@
 import { Properties } from "./properties";
 import { showImage, createImage, mathml2accessible } from "./services";
 import MathML from "@wiris/mathtype-html-integration-devkit/src/mathml";
+import { parseMathMLSafely } from "./sanitize";
 
 /**
  * Data obtained when rendering image. Data needed to set the formula image parameters.
@@ -45,9 +46,17 @@ function decodeSafeMathML(root: any, ignored_mathml_containers: string | null) {
       continue;
     }
 
-    const mathml = MathML.safeXmlDecode(safeNode.textContent ?? "");
-    // Insert mathml node.
-    const fragment = document.createRange().createContextualFragment(mathml);
+    // Parse decoded MathML for security reasons (XSS).
+    // split() cuts it into [text, formula, text, formula, ..., text].
+    // So, each formula is decoded and sanitized, keeping only MathML and the text around formulas as plain text.
+    const parts = (safeNode.textContent ?? "").split(/(«math[\s\S]*?«\/math»)/);
+    const fragment = document.createDocumentFragment();
+
+    parts.forEach((part, index) =>
+      fragment.appendChild(
+        index % 2 === 1 ? parseMathMLSafely(MathML.safeXmlDecode(part)) : document.createTextNode(part),
+      ),
+    );
 
     safeNode.parentNode?.insertBefore(fragment, safeNode);
     safeNode.parentNode?.removeChild(safeNode);
