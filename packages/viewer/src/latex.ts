@@ -1,5 +1,6 @@
 import { latexToMathml } from "./services";
 import { Properties } from "./properties";
+import { parseMathMLSafely } from "./sanitize";
 
 interface LatexPosition {
   start: number;
@@ -51,8 +52,8 @@ async function replaceLatexInTextNode(properties: Properties, node: Node) {
       const latex = textContent.substring(nextLatexPosition.start + "$$".length, nextLatexPosition.end);
       // Convert LaTeX to MathML.
       const response = await latexToMathml(latex, properties.editorServicesRoot, properties.editorServicesExtension);
-      // Insert MathML node.
-      const fragment = document.createRange().createContextualFragment(response.text);
+      // Insert sanitized MathML node.
+      const fragment = parseMathMLSafely(response.text);
       node.parentNode?.insertBefore(fragment, node);
 
       // Update pos to search for next LaTeX instance.

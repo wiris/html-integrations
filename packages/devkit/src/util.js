@@ -461,23 +461,46 @@ export default class Util {
     });
 
     if (annotation) {
-      const startTag = annotation[1];
-      const content = annotation[2];
-      const endTag = annotation[3];
-
-      // Encode strictly <, >, and & to their HTML entities to force the browser to render any HTML as text.
-      const safeContent = content
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
-
-      const safeAnnotation = startTag + safeContent + endTag;
-
-      // Re-insert the safely encoded annotation content.
-      html = html.replace(annotationRegex, safeAnnotation);
+      html = Util.restoreAnnotationContent(html, annotation[2]);
     }
 
     return html;
+  }
+
+  /**
+   * Restore the annotation original content since it's possible that DOMPurify altered it.
+   * Uses only escaped text inside annotation.
+   * @param {string} sanitizedHtml - html already sanitized by DOMPurify.
+   * @param {string} content - original annotation content, untrusted.
+   * @returns {string} sanitized html with the annotation content restored.
+   * @static
+   */
+  static restoreAnnotationContent(sanitizedHtml, content) {
+    const container = document.implementation.createHTMLDocument("").createElement("div");
+    container.innerHTML = sanitizedHtml;
+
+    const annotation = Array.from(container.getElementsByTagName("annotation")).find(
+      (element) => element.attributes.length > 0,
+    );
+
+    if (!annotation) {
+      return sanitizedHtml;
+    }
+
+    // Put the original LaTeX in the annotation as escaped text.
+    // A unique word is put into the annotation to be later replaced by the LaTeX.
+    // It is safer and prevents the browser from changing characters.
+    let token;
+
+    do {
+      token = `wirisannotation${Math.random().toString(36).slice(2)}`;
+    } while (container.innerHTML.indexOf(token) !== -1);
+    annotation.textContent = token;
+
+    const safeContent = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+    // Use split+join instead of replace() because replacement patterns are unsafe if read.
+    return container.innerHTML.split(token).join(safeContent);
   }
 
   /**
