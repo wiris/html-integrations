@@ -191,7 +191,11 @@ async function setImageProperties(properties: Properties, data: FormulaData, mml
  */
 export function serializeHtmlToXml(text: string): string {
   const serializer = new XMLSerializer();
-  text = serializer.serializeToString(document.createRange().createContextualFragment(text));
+  // Parse in separate inactive document to prevent running scripts or loading anything in the page.
+  const inertDocument = document.implementation.createHTMLDocument("");
+
+  text = serializer.serializeToString(inertDocument.createRange().createContextualFragment(text));
+
   return text;
 }
 

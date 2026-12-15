@@ -461,23 +461,35 @@ export default class Util {
     });
 
     if (annotation) {
-      const startTag = annotation[1];
-      const content = annotation[2];
-      const endTag = annotation[3];
-
-      // Encode strictly <, >, and & to their HTML entities to force the browser to render any HTML as text.
-      const safeContent = content
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
-
-      const safeAnnotation = startTag + safeContent + endTag;
-
-      // Re-insert the safely encoded annotation content.
-      html = html.replace(annotationRegex, safeAnnotation);
+      html = Util.restoreAnnotationContent(html, annotation[2]);
     }
 
     return html;
+  }
+
+  /**
+   * Restore the annotation original content since it's possible that DOMPurify altered it.
+   * @param {string} sanitizedHtml - HTML sanitized.
+   * @param {string} content - Original annotation content but untrusted.
+   * @returns {string} Sanitized HTML with the annotation content restored.
+   * @static
+   */
+  static restoreAnnotationContent(sanitizedHtml, content) {
+    const container = document.implementation.createHTMLDocument("").createElement("div");
+    container.innerHTML = sanitizedHtml;
+
+    const annotation = Array.from(container.getElementsByTagName("annotation")).find(
+      (element) => element.attributes.length > 0,
+    );
+
+    if (!annotation) {
+      return sanitizedHtml;
+    }
+
+    // Set annotation as text that the browser will escape.
+    annotation.textContent = content;
+
+    return container.innerHTML;
   }
 
   /**
