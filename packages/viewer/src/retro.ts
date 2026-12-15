@@ -1,6 +1,7 @@
 import { renderLatex } from "./latex";
 import { renderMathML } from "./mathml";
 import { Properties } from "./properties";
+import { parseMathMLSafely } from "./sanitize";
 
 /**
  * Exposes the {@link JsPluginViewer} singleton instance as window.com.wiris.js.JsPluginViewer.
@@ -67,9 +68,9 @@ class JsPluginViewer {
     JsPluginViewer.getMathMLPositionsAtElementAndChildren(element, mathmlPositions);
     for (let i = 0; i < mathmlPositions.length; i++) {
       var mathmlPosition = mathmlPositions[i];
-      var newNode = document.createElement("math");
-      mathmlPosition.nextElement.parentNode?.insertBefore(newNode, mathmlPosition.nextElement);
-      newNode.outerHTML = JsPluginViewer.decodeSafeMathML(mathmlPosition.safeMML);
+      var formula = parseMathMLSafely(JsPluginViewer.decodeSafeMathML(mathmlPosition.safeMML));
+
+      mathmlPosition.nextElement.parentNode?.insertBefore(formula, mathmlPosition.nextElement);
     }
   }
 

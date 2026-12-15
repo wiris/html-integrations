@@ -21,7 +21,8 @@
   "author": "Integrations",
   "license": "ISC",
   "dependencies": {
-    "@wiris/mathtype-html-integration-devkit": "1.17.19"
+    "@wiris/mathtype-html-integration-devkit": "1.17.19",
+    "dompurify": "^3.0.10"
   },
   "devDependencies": {
     "@babel/preset-typescript": "^7.24.1",
