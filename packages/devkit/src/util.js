@@ -469,10 +469,9 @@ export default class Util {
 
   /**
    * Restore the annotation original content since it's possible that DOMPurify altered it.
-   * Uses only escaped text inside annotation.
-   * @param {string} sanitizedHtml - html already sanitized by DOMPurify.
-   * @param {string} content - original annotation content, untrusted.
-   * @returns {string} sanitized html with the annotation content restored.
+   * @param {string} sanitizedHtml - HTML sanitized.
+   * @param {string} content - Original annotation content but untrusted.
+   * @returns {string} Sanitized HTML with the annotation content restored.
    * @static
    */
   static restoreAnnotationContent(sanitizedHtml, content) {
@@ -487,20 +486,10 @@ export default class Util {
       return sanitizedHtml;
     }
 
-    // Put the original LaTeX in the annotation as escaped text.
-    // A unique word is put into the annotation to be later replaced by the LaTeX.
-    // It is safer and prevents the browser from changing characters.
-    let token;
+    // Set annotation as text that the browser will escape.
+    annotation.textContent = content;
 
-    do {
-      token = `wirisannotation${Math.random().toString(36).slice(2)}`;
-    } while (container.innerHTML.indexOf(token) !== -1);
-    annotation.textContent = token;
-
-    const safeContent = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-    // Use split+join instead of replace() because replacement patterns are unsafe if read.
-    return container.innerHTML.split(token).join(safeContent);
+    return container.innerHTML;
   }
 
   /**
