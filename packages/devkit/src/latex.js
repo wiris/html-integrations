@@ -149,7 +149,8 @@ export default class Latex {
       startAnnotation = mathml.indexOf(openTarget);
       if (startAnnotation !== -1) {
         startAnnotation += openTarget.length;
-        closeAnnotation = mathml.indexOf(closeTarget);
+        closeAnnotation = mathml.indexOf(closeTarget, startAnnotation);
+
         let latex = mathml.substring(startAnnotation, closeAnnotation);
         if (characters === Constants.safeXmlCharacters) {
           latex = MathML.safeXmlDecode(latex);
