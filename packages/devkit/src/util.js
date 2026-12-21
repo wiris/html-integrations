@@ -487,7 +487,8 @@ export default class Util {
     }
 
     // Set annotation as text that the browser will escape.
-    annotation.textContent = content;
+    // Decode entities first to avoid double escaping.
+    annotation.textContent = Util.htmlEntitiesDecode(content);
 
     return container.innerHTML;
   }
@@ -730,6 +731,12 @@ export default class Util {
 
         if (mathML == null) {
           mathML = imgObject.getAttribute("alt");
+        }
+
+        // Sanitize MathML to prevent XSS injections. If it's not MathML, keep the original image.
+        mathML = Util.htmlSanitize(mathML || "");
+        if (!/^\s*<math[\s>]/i.test(mathML)) {
+          return imgCode;
         }
 
         // WARNING: This code is needed for CKEditor 5 Track Changes compatibility.
