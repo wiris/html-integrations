@@ -184,7 +184,7 @@ export default class Parser {
   static initParseEditMode(code) {
     if (Configuration.get('parseModes').indexOf('latex') !== -1) {
       const imgList = Util.getElementsByNameFromString(code, 'img', true);
-      const token = 'encoding="LaTeX">';
+      const token = '<annotation encoding="LaTeX">';
       // While replacing images with latex, the indexes of the found images changes
       // respecting the original code, so this carry is needed.
       let carry = 0;
@@ -212,7 +212,8 @@ export default class Parser {
               const latexEndPosition = mathml.indexOf('</annotation>', latexStartPosition);
               const latex = mathml.substring(latexStartPosition, latexEndPosition);
 
-              const replaceText = `$$${Util.htmlEntitiesDecode(latex)}$$`;
+              // This goes back into HTML, so we keep the sanitized annotation text escaped.
+              const replaceText = `$$${latex}$$`;
               const start = code.substring(0, imgList[i].start + carry);
               const end = code.substring(imgList[i].end + carry);
               code = start + replaceText + end;

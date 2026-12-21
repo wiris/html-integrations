@@ -400,7 +400,28 @@ export default class Util {
    * @static
    */
   static htmlSanitize(html) {
-    return DOMPurify.sanitize(html);
+    if (!/<math[\s>]/i.test(html)) {
+      return DOMPurify.sanitize(html);
+    }
+
+    const body = DOMPurify.sanitize(html, {
+      ADD_TAGS: ['semantics', 'annotation'],
+      FORBID_TAGS: ['annotation-xml'],
+      RETURN_DOM: true,
+    });
+
+    if (!body || typeof body === 'string') {
+      return '';
+    }
+
+    // Only text annotations under semantics can be restored as LaTeX.
+    Array.prototype.forEach.call(body.querySelectorAll('annotation'), (annotation) => {
+      if (annotation.parentNode.localName !== 'semantics' || annotation.firstElementChild) {
+        annotation.remove();
+      }
+    });
+
+    return body.innerHTML;
   }
 
   /**
