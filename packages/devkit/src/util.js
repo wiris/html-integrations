@@ -4,6 +4,7 @@ import MathML from "./mathml";
 import Configuration from "./configuration";
 import Latex from "./latex";
 import StringManager from "./stringmanager";
+import { MATHML_EXTRA_TAGS, MATHML_EXTRA_ATTRIBUTES } from "./mathmlallowlist";
 
 /**
  * This class represents an utility class.
@@ -456,8 +457,8 @@ export default class Util {
 
     // Sanitize html code without removing our supported MathML tags and attributes.
     html = DOMPurify.sanitize(html, {
-      ADD_TAGS: ["semantics", "annotation", "mstack", "msline", "msrow", "none"],
-      ADD_ATTR: ["linebreak", "charalign", "stackalign"],
+      ADD_TAGS: MATHML_EXTRA_TAGS,
+      ADD_ATTR: MATHML_EXTRA_ATTRIBUTES,
     });
 
     if (annotation) {
@@ -738,6 +739,8 @@ export default class Util {
         if (!/^\s*<math[\s>]/i.test(mathML)) {
           return imgCode;
         }
+        // Replace serialized non-breaking spaces (&nbsp) to a valid XML entity.
+        mathML = mathML.replace(/&nbsp;/g, "&#xA0;");
 
         // WARNING: This code is needed for CKEditor 5 Track Changes compatibility.
         // Preserve Track Changes attributes when converting image back to MathML.
