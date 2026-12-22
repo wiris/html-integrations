@@ -447,16 +447,18 @@ export default class Util {
   /**
    * Sanitize HTML to prevent XSS injections.
    * @param {string} html - html to be sanitize.
+   * @param {boolean} mathmlOnly - if true, remove everything that isn't MathML.
    * @returns {string} html sanitized.
    * @static
    */
-  static htmlSanitize(html) {
+  static htmlSanitize(html, mathmlOnly = false) {
     const annotationRegex = /(<annotation [^>]*>)([\s\S]*?)(<\/annotation>)/i;
     // Get all the annotation content including the tags.
     const annotation = html.match(annotationRegex);
 
     // Sanitize html code without removing our supported MathML tags and attributes.
     html = DOMPurify.sanitize(html, {
+      ...(mathmlOnly && { USE_PROFILES: { mathMl: true } }),
       ADD_TAGS: MATHML_EXTRA_TAGS,
       ADD_ATTR: MATHML_EXTRA_ATTRIBUTES,
     });
@@ -734,9 +736,12 @@ export default class Util {
           mathML = imgObject.getAttribute("alt");
         }
 
-        // Sanitize MathML to prevent XSS injections. If it's not MathML, keep the original image.
-        mathML = Util.htmlSanitize(mathML || "");
-        if (!/^\s*<math[\s>]/i.test(mathML)) {
+        // Keep only MathML. If the result isn't a single <math> element, keep the original image.
+        mathML = Util.htmlSanitize(mathML || "", true).trim();
+        const container = document.implementation.createHTMLDocument("").createElement("div");
+        container.innerHTML = mathML;
+
+        if (container.childNodes.length !== 1 || container.firstChild.localName !== "math") {
           return imgCode;
         }
         // Replace serialized non-breaking spaces (&nbsp) to a valid XML entity.
