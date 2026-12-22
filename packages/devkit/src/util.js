@@ -738,10 +738,9 @@ export default class Util {
 
         // Keep only MathML. If the result isn't a single <math> element, keep the original image.
         mathML = Util.htmlSanitize(mathML || "", true).trim();
-        const container = document.implementation.createHTMLDocument("").createElement("div");
-        container.innerHTML = mathML;
+        const { body } = new DOMParser().parseFromString(mathML, "text/html");
 
-        if (container.childNodes.length !== 1 || container.firstChild.localName !== "math") {
+        if (body.childNodes.length !== 1 || body.firstChild.localName !== "math") {
           return imgCode;
         }
         // Replace serialized non-breaking spaces (&nbsp) to a valid XML entity.
