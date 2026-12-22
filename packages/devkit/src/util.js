@@ -4,6 +4,7 @@ import MathML from "./mathml";
 import Configuration from "./configuration";
 import Latex from "./latex";
 import StringManager from "./stringmanager";
+import { MATHML_EXTRA_TAGS, MATHML_EXTRA_ATTRIBUTES } from "./mathmlallowlist";
 
 /**
  * This class represents an utility class.
@@ -446,18 +447,20 @@ export default class Util {
   /**
    * Sanitize HTML to prevent XSS injections.
    * @param {string} html - html to be sanitize.
+   * @param {boolean} mathmlOnly - if true, remove everything that isn't MathML.
    * @returns {string} html sanitized.
    * @static
    */
-  static htmlSanitize(html) {
+  static htmlSanitize(html, mathmlOnly = false) {
     const annotationRegex = /(<annotation [^>]*>)([\s\S]*?)(<\/annotation>)/i;
     // Get all the annotation content including the tags.
     const annotation = html.match(annotationRegex);
 
     // Sanitize html code without removing our supported MathML tags and attributes.
     html = DOMPurify.sanitize(html, {
-      ADD_TAGS: ["semantics", "annotation", "mstack", "msline", "msrow", "none"],
-      ADD_ATTR: ["linebreak", "charalign", "stackalign"],
+      ...(mathmlOnly && { USE_PROFILES: { mathMl: true } }),
+      ADD_TAGS: MATHML_EXTRA_TAGS,
+      ADD_ATTR: MATHML_EXTRA_ATTRIBUTES,
     });
 
     if (annotation) {
@@ -487,7 +490,8 @@ export default class Util {
     }
 
     // Set annotation as text that the browser will escape.
-    annotation.textContent = content;
+    // Decode entities first to avoid double escaping.
+    annotation.textContent = Util.htmlEntitiesDecode(content);
 
     return container.innerHTML;
   }
@@ -731,6 +735,16 @@ export default class Util {
         if (mathML == null) {
           mathML = imgObject.getAttribute("alt");
         }
+
+        // Keep only MathML. If the result isn't a single <math> element, keep the original image.
+        mathML = Util.htmlSanitize(mathML || "", true).trim();
+        const { body } = new DOMParser().parseFromString(mathML, "text/html");
+
+        if (body.childNodes.length !== 1 || body.firstChild.localName !== "math") {
+          return imgCode;
+        }
+        // Replace serialized non-breaking spaces (&nbsp) to a valid XML entity.
+        mathML = mathML.replace(/&nbsp;/g, "&#xA0;");
 
         // WARNING: This code is needed for CKEditor 5 Track Changes compatibility.
         // Preserve Track Changes attributes when converting image back to MathML.
