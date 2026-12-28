@@ -21,6 +21,25 @@ import maxIcon from "../styles/icons/general/max_icon.svg"; //eslint-disable-lin
 import maxHoverIcon from "../styles/icons/hover/max_icon_h.svg"; //eslint-disable-line
 const { unprotect, protect } = focusProtection();
 
+let nextModalDialogInstanceId = 0;
+
+/**
+ * Returns a unique instance ID.
+ * The counter never decreases, so IDs are not reused after a destroy.
+ * IDs already in the DOM are skipped.
+ * @returns {Number} The instance ID.
+ */
+function getNewModalDialogInstanceId() {
+  let instanceId;
+
+  do {
+    instanceId = nextModalDialogInstanceId;
+    nextModalDialogInstanceId += 1;
+  } while (document.getElementById(`wrs_modal_dialogContainer[${instanceId}]`));
+
+  return instanceId;
+}
+
 /**
  * @typedef {Object} DeviceProperties
  * @property {String} DeviceProperties.orientation - Indicates of the orientation of the device.
@@ -62,8 +81,7 @@ export default class ModalDialog {
     const isPortrait = portrait && this.attributes.width > deviceWidth;
     const isMobile = ContentManager.isMobile();
 
-    // Obtain number of current instance.
-    this.instanceId = document.getElementsByClassName("wrs_modal_dialogContainer").length;
+    this.instanceId = getNewModalDialogInstanceId();
 
     // Device object properties.
 
@@ -180,7 +198,7 @@ export default class ModalDialog {
     attributes.id = this.getElementId(attributes.class);
     attributes.role = "dialog";
     this.container = Util.createElement("div", attributes);
-    this.container.setAttribute("aria-labeledby", "wrs_modal_title[0]");
+    this.container.setAttribute("aria-labelledby", this.title.id);
 
     attributes = {};
     attributes.class = "wrs_modal_wrapper";
@@ -374,6 +392,10 @@ export default class ModalDialog {
 
     if (this.deviceProperties.isDesktop) {
       this.container.appendChild(this.titleBar);
+    } else {
+      // There's no title bar on mobile but we keep the title visually hidden for accessibility reasons.
+      Util.addClass(this.title, "wrs_modal_title_visually_hidden");
+      this.container.appendChild(this.title);
     }
 
     this.wrapper.appendChild(this.contentContainer);
