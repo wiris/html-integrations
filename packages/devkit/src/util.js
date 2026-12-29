@@ -10,7 +10,7 @@ import StringManager from './stringmanager';
  */
 const MATHML_ALLOWED_TAGS = [
   'semantics', 'annotation',
-  'mprescripts', 'none',
+  'mprescripts', 'none', 'maction',
   'mstack', 'mlongdiv', 'msgroup', 'msrow', 'msline', 'mscarries', 'mscarry',
 ];
 
@@ -20,7 +20,7 @@ const MATHML_ALLOWED_TAGS = [
 const MATHML_ALLOWED_ATTRIBUTES = [
   'linebreak', 'linebreakstyle', 'linebreakmultchar', 'infixlinebreakstyle', 'lineleading',
   'indentalign', 'indentalignfirst', 'indentalignlast', 'indentshift', 'indentshiftfirst', 'indentshiftlast',
-  'form', 'superscriptshift',
+  'form', 'superscriptshift', 'actiontype',
   'fontfamily', 'fontsize', 'fontstyle', 'fontweight',
   'columnalign', 'columnspacing', 'columnwidth', 'equalcolumns', 'equalrows', 'framespacing',
   'groupalign', 'alignmentscope', 'side', 'minlabelspacing',
@@ -452,7 +452,19 @@ export default class Util {
       }
     });
 
-    return body.innerHTML;
+    // Keep only the 'maction' that MathType uses to mark empty slots for security reasons.
+    Array.prototype.forEach.call(body.querySelectorAll('maction'), (maction) => {
+      if (maction.getAttribute('actiontype') !== 'argument') {
+        while (maction.firstChild) {
+          maction.parentNode.insertBefore(maction.firstChild, maction);
+        }
+        
+        maction.parentNode.removeChild(maction);
+      }
+    });
+
+    // Replace '&nbsp;' spaces because it is not a valid entity in XML.
+    return body.innerHTML.replace(/&nbsp;/g, '&#xA0;');
   }
 
   /**
