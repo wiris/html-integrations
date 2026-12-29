@@ -5917,17 +5917,13 @@ var translations = {
     /**
    * @static
    * Clones all MathType image attributes from a HTMLImageElement to another.
+   * The attributes that the original image doesn't have are removed from the destination image.
    * @param {HTMLImageElement} originImg - The original image.
    * @param {HTMLImageElement} destImg - The destination image.
    */ static clone(originImg, destImg) {
-        const customEditorAttributeName = Configuration.get("imageCustomEditorName");
-        if (!originImg.hasAttribute(customEditorAttributeName)) {
-            destImg.removeAttribute(customEditorAttributeName);
-        }
-        const mathmlAttributeName = Configuration.get("imageMathmlAttribute");
         const imgAttributes = [
-            mathmlAttributeName,
-            customEditorAttributeName,
+            Configuration.get("imageMathmlAttribute"),
+            Configuration.get("imageCustomEditorName"),
             "alt",
             "height",
             "width",
@@ -5939,6 +5935,8 @@ var translations = {
             const originAttribute = originImg.getAttribute(iterator);
             if (originAttribute) {
                 destImg.setAttribute(iterator, originAttribute);
+            } else {
+                destImg.removeAttribute(iterator);
             }
         });
     }
@@ -6207,6 +6205,7 @@ var translations = {
  */ class Parser {
     /**
    * Converts a MathML string to an img element.
+   * If the formula can't be rendered, returns a placeholder image that keeps the MathML.
    * @param {Document} creator - Document object to call createElement method.
    * @param {string} mathml - MathML code
    * @param {Object[]} wirisProperties - object containing WIRIS custom properties
@@ -6269,7 +6268,7 @@ var translations = {
                 try {
                     result = JSON.parse(ServiceProvider.getService("showimage", data));
                 } catch (e) {
-                    return null;
+                    return Parser.createPlaceholderImage(mathml, language, creator);
                 }
             }
             ({ result } = result);
@@ -6623,16 +6622,20 @@ var translations = {
    * That is to keep the MathML of a formula that can't be rendered so the formula isn't lost when saving.
    * @param {string} mathml - MathML code.
    * @param {string} language - language of the alt text.
+   * @param {Document} creator - document used to create the image.
    * @returns {HTMLImageElement} the placeholder image.
    * @static
-   */ static createPlaceholderImage(mathml, language) {
+   */ static createPlaceholderImage(mathml, language, creator = document) {
         const image = Util.createElement("img", {
             class: Configuration.get("imageClassName"),
             [Configuration.get("imageMathmlAttribute")]: MathML.safeXmlEncode(mathml),
             alt: StringManager.get("formula_not_displayed", language),
             role: "math"
-        });
+        }, creator);
         Parser.setCustomEditorAttribute(image, mathml);
+        if (typeof Parser.observer !== "undefined") {
+            Parser.observer.observe(image);
+        }
         return image;
     }
     /**
@@ -6668,8 +6671,7 @@ var translations = {
             if (!MathML.isMathmlInAttribute(content, start) && imageMathmlAtrribute === -1) {
                 let mathml = content.substring(start, end);
                 mathml = characters.id === Constants.safeXmlCharacters.id ? MathML.safeXmlDecode(mathml) : MathML.mathMLEntities(mathml);
-                const image = Parser.mathmlToImgObject(document, mathml, null, language) || Parser.createPlaceholderImage(mathml, language);
-                output += Util.createObjectCode(image);
+                output += Util.createObjectCode(Parser.mathmlToImgObject(document, mathml, null, language));
             } else {
                 output += content.substring(start, end);
             }

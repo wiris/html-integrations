@@ -43,19 +43,14 @@ export default class Image {
   /**
    * @static
    * Clones all MathType image attributes from a HTMLImageElement to another.
+   * The attributes that the original image doesn't have are removed from the destination image.
    * @param {HTMLImageElement} originImg - The original image.
    * @param {HTMLImageElement} destImg - The destination image.
    */
   static clone(originImg, destImg) {
-    const customEditorAttributeName = Configuration.get("imageCustomEditorName");
-    if (!originImg.hasAttribute(customEditorAttributeName)) {
-      destImg.removeAttribute(customEditorAttributeName);
-    }
-
-    const mathmlAttributeName = Configuration.get("imageMathmlAttribute");
     const imgAttributes = [
-      mathmlAttributeName,
-      customEditorAttributeName,
+      Configuration.get("imageMathmlAttribute"),
+      Configuration.get("imageCustomEditorName"),
       "alt",
       "height",
       "width",
@@ -68,6 +63,8 @@ export default class Image {
       const originAttribute = originImg.getAttribute(iterator);
       if (originAttribute) {
         destImg.setAttribute(iterator, originAttribute);
+      } else {
+        destImg.removeAttribute(iterator);
       }
     });
   }
