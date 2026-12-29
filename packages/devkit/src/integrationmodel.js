@@ -204,7 +204,8 @@ export default class IntegrationModel {
 
     // No internet connection modal.
     let attributes = {};
-    attributes.class = attributes.id = "wrs_modal_offline";
+    // Make each integration has its own offline modal.
+    attributes.class = "wrs_modal_offline";
     this.offlineModal = Util.createElement("div", attributes);
 
     attributes = {};
@@ -245,9 +246,8 @@ export default class IntegrationModel {
     this.offlineModal.appendChild(this.offlineModalContent);
     document.body.appendChild(this.offlineModal);
 
-    const modal = document.getElementById("wrs_modal_offline");
     this.offlineModalClose.addEventListener("click", () => {
-      modal.style.display = "none";
+      this.offlineModal.style.display = "none";
     });
 
     // Store editor name for telemetry purposes.
@@ -560,8 +560,7 @@ export default class IntegrationModel {
       this.core.editionProperties.isNewElement = true;
       this.core.openModalDialog(this.target, this.isIframe);
     } else {
-      const modal = document.getElementById("wrs_modal_offline");
-      modal.style.display = "block";
+      this.offlineModal.style.display = "block";
     }
   }
 
@@ -577,8 +576,7 @@ export default class IntegrationModel {
       this.core.editionProperties.isNewElement = false;
       this.core.openModalDialog(this.target, this.isIframe);
     } else {
-      const modal = document.getElementById("wrs_modal_offline");
-      modal.style.display = "block";
+      this.offlineModal.style.display = "block";
     }
   }
 
