@@ -25,6 +25,7 @@ export const MATHML_EXTRA_TAGS = [
 export const MATHML_EXTRA_ATTRIBUTES = [
   "actiontype",
   "alignmentscope",
+  "alt",
   "alttext",
   "background",
   "cd",
@@ -67,6 +68,7 @@ export const MATHML_EXTRA_ATTRIBUTES = [
   "position",
   "shift",
   "side",
+  "src",
   "stackalign",
   "style",
   "superscriptshift",

@@ -6,6 +6,7 @@ import Accessibility from "./accessibility";
 import ServiceProvider from "./serviceprovider";
 import Configuration from "./configuration";
 import Constants from "./constants";
+import StringManager from "./stringmanager";
 // eslint-disable-next-line no-unused-vars
 import md5 from "./md5";
 
@@ -18,6 +19,7 @@ import md5 from "./md5";
 export default class Parser {
   /**
    * Converts a MathML string to an img element.
+   * If the formula can't be rendered, returns a placeholder image that keeps the MathML.
    * @param {Document} creator - Document object to call createElement method.
    * @param {string} mathml - MathML code
    * @param {Object[]} wirisProperties - object containing WIRIS custom properties
@@ -51,14 +53,7 @@ export default class Parser {
 
     imgObject.className = Configuration.get("imageClassName");
 
-    if (mathml.indexOf('class="') !== -1) {
-      // We check here if the MathML has been created from a customEditor (such chemistry)
-      // to add custom editor name attribute to img object (if necessary).
-      let mathmlSubstring = mathml.substring(mathml.indexOf('class="') + 'class="'.length, mathml.length);
-      mathmlSubstring = mathmlSubstring.substring(0, mathmlSubstring.indexOf('"'));
-      mathmlSubstring = mathmlSubstring.substring(4, mathmlSubstring.length);
-      imgObject.setAttribute(Configuration.get("imageCustomEditorName"), mathmlSubstring);
-    }
+    Parser.setCustomEditorAttribute(imgObject, mathml);
 
     // WARNING: This code is needed for CKEditor 5 Track Changes compatibility.
     // Preserve Track Changes attributes (suggestions and comments) when converting MathML to image.
@@ -100,7 +95,7 @@ export default class Parser {
         try {
           result = JSON.parse(ServiceProvider.getService("showimage", data));
         } catch (e) {
-          return null;
+          return Parser.createPlaceholderImage(mathml, language, creator);
         }
       }
       ({ result } = result);
@@ -488,6 +483,54 @@ export default class Parser {
     }
     output += code.substring(endPosition, code.length);
     return output;
+  }
+
+  /**
+   * Adds the custom editor name (ex: chemistry) to the image if the MathML was created with a custom editor.
+   * @param {HTMLImageElement} imgObject - formula image.
+   * @param {string} mathml - MathML code.
+   * @static
+   */
+  static setCustomEditorAttribute(imgObject, mathml) {
+    if (mathml.indexOf('class="') !== -1) {
+      // We check here if the MathML has been created from a customEditor (such chemistry)
+      // to add custom editor name attribute to img object (if necessary).
+      let mathmlSubstring = mathml.substring(mathml.indexOf('class="') + 'class="'.length, mathml.length);
+
+      mathmlSubstring = mathmlSubstring.substring(0, mathmlSubstring.indexOf('"'));
+      mathmlSubstring = mathmlSubstring.substring(4, mathmlSubstring.length);
+      imgObject.setAttribute(Configuration.get("imageCustomEditorName"), mathmlSubstring);
+    }
+  }
+
+  /**
+   * Creates an image without src.
+   * That is to keep the MathML of a formula that can't be rendered so the formula isn't lost when saving.
+   * @param {string} mathml - MathML code.
+   * @param {string} language - language of the alt text.
+   * @param {Document} creator - document used to create the image.
+   * @returns {HTMLImageElement} the placeholder image.
+   * @static
+   */
+  static createPlaceholderImage(mathml, language, creator = document) {
+    const image = Util.createElement(
+      "img",
+      {
+        class: Configuration.get("imageClassName"),
+        [Configuration.get("imageMathmlAttribute")]: MathML.safeXmlEncode(mathml),
+        alt: StringManager.get("formula_not_displayed", language),
+        role: "math",
+      },
+      creator,
+    );
+
+    Parser.setCustomEditorAttribute(image, mathml);
+
+    if (typeof Parser.observer !== "undefined") {
+      Parser.observer.observe(image);
+    }
+
+    return image;
   }
 
   /**
