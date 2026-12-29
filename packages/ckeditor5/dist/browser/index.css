@@ -54,6 +54,19 @@
   text-align: left;
 }
 
+/* Hidden on screen but are still read by screen readers. */
+.wrs_modal_title.wrs_modal_title_visually_hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .wrs_modal_close_button {
   float: right;
   cursor: pointer;

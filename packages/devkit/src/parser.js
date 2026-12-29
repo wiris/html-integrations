@@ -6,6 +6,7 @@ import Accessibility from "./accessibility";
 import ServiceProvider from "./serviceprovider";
 import Configuration from "./configuration";
 import Constants from "./constants";
+import StringManager from "./stringmanager";
 // eslint-disable-next-line no-unused-vars
 import md5 from "./md5";
 
@@ -491,6 +492,23 @@ export default class Parser {
   }
 
   /**
+   * Creates an image without src.
+   * That is to keep the MathML of a formula that can't be rendered so the formula isn't lost when saving.
+   * @param {string} mathml - MathML code.
+   * @param {string} language - language of the alt text.
+   * @returns {HTMLImageElement} the placeholder image.
+   * @static
+   */
+  static createPlaceholderImage(mathml, language) {
+    return Util.createElement("img", {
+      class: Configuration.get("imageClassName"),
+      [Configuration.get("imageMathmlAttribute")]: MathML.safeXmlEncode(mathml),
+      alt: StringManager.get("formula_not_displayed", language),
+      role: "math",
+    });
+  }
+
+  /**
    * Converts all occurrences of MathML to the corresponding image.
    * @param {string} content - string with valid MathML code.
    * The MathML code doesn't contain semantics.
@@ -530,7 +548,10 @@ export default class Parser {
           characters.id === Constants.safeXmlCharacters.id
             ? MathML.safeXmlDecode(mathml)
             : MathML.mathMLEntities(mathml);
-        output += Util.createObjectCode(Parser.mathmlToImgObject(document, mathml, null, language));
+
+        const image =
+          Parser.mathmlToImgObject(document, mathml, null, language) || Parser.createPlaceholderImage(mathml, language);
+        output += Util.createObjectCode(image);
       } else {
         output += content.substring(start, end);
       }
