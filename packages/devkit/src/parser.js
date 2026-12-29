@@ -52,14 +52,7 @@ export default class Parser {
 
     imgObject.className = Configuration.get("imageClassName");
 
-    if (mathml.indexOf('class="') !== -1) {
-      // We check here if the MathML has been created from a customEditor (such chemistry)
-      // to add custom editor name attribute to img object (if necessary).
-      let mathmlSubstring = mathml.substring(mathml.indexOf('class="') + 'class="'.length, mathml.length);
-      mathmlSubstring = mathmlSubstring.substring(0, mathmlSubstring.indexOf('"'));
-      mathmlSubstring = mathmlSubstring.substring(4, mathmlSubstring.length);
-      imgObject.setAttribute(Configuration.get("imageCustomEditorName"), mathmlSubstring);
-    }
+    Parser.setCustomEditorAttribute(imgObject, mathml);
 
     // WARNING: This code is needed for CKEditor 5 Track Changes compatibility.
     // Preserve Track Changes attributes (suggestions and comments) when converting MathML to image.
@@ -492,6 +485,24 @@ export default class Parser {
   }
 
   /**
+   * Adds the custom editor name (ex: chemistry) to the image if the MathML was created with a custom editor.
+   * @param {HTMLImageElement} imgObject - formula image.
+   * @param {string} mathml - MathML code.
+   * @static
+   */
+  static setCustomEditorAttribute(imgObject, mathml) {
+    if (mathml.indexOf('class="') !== -1) {
+      // We check here if the MathML has been created from a customEditor (such chemistry)
+      // to add custom editor name attribute to img object (if necessary).
+      let mathmlSubstring = mathml.substring(mathml.indexOf('class="') + 'class="'.length, mathml.length);
+
+      mathmlSubstring = mathmlSubstring.substring(0, mathmlSubstring.indexOf('"'));
+      mathmlSubstring = mathmlSubstring.substring(4, mathmlSubstring.length);
+      imgObject.setAttribute(Configuration.get("imageCustomEditorName"), mathmlSubstring);
+    }
+  }
+
+  /**
    * Creates an image without src.
    * That is to keep the MathML of a formula that can't be rendered so the formula isn't lost when saving.
    * @param {string} mathml - MathML code.
@@ -500,12 +511,16 @@ export default class Parser {
    * @static
    */
   static createPlaceholderImage(mathml, language) {
-    return Util.createElement("img", {
+    const image = Util.createElement("img", {
       class: Configuration.get("imageClassName"),
       [Configuration.get("imageMathmlAttribute")]: MathML.safeXmlEncode(mathml),
       alt: StringManager.get("formula_not_displayed", language),
       role: "math",
     });
+
+    Parser.setCustomEditorAttribute(image, mathml);
+
+    return image;
   }
 
   /**
